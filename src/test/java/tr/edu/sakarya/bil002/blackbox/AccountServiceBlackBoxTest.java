@@ -383,7 +383,6 @@ class AccountServiceBlackBoxTest {
         assertEquals(0.0, bakiye(a), 0.001);
         assertEquals(100.0, bakiye(b), 0.001);
     }
-    @Tag("hata")
     @Test
     void transfer_kaynakKapali_reddedilmeli() {
         // KT-07 | R-4.3
