@@ -173,7 +173,7 @@ class AccountServiceBlackBoxTest {
         assertThrows(LimitExceededException.class,
                 () -> accountService.deposit(h.getAccountNumber(), 50000.01));
     }
-
+    @Tag("hata")
     @Test
     void withdraw_tamBakiye_cekilebilmeli() {
         // BVA-08 | R-3.4 (bakiyenin tamamı çekilebilir)
@@ -245,7 +245,7 @@ class AccountServiceBlackBoxTest {
         accountService.closeAccount(h.getAccountNumber());
         assertEquals("CLOSED", durum(h));
     }
-
+    @Tag("hata")
     @Test
     void hesap_aktifHesapBakiyeliKapatilamaz() {
         // ST-04 | R-7.2
@@ -262,7 +262,7 @@ class AccountServiceBlackBoxTest {
         assertThrows(InvalidAccountStateException.class,
                 () -> accountService.unfreezeAccount(h.getAccountNumber()));
     }
-
+    @Tag("hata")
     @Test
     void hesap_dondurulmusHesapTekrarDondurulamaz() {
         // ST-06 | R-5.1
@@ -280,7 +280,7 @@ class AccountServiceBlackBoxTest {
         accountService.closeAccount(h.getAccountNumber());
         assertEquals("CLOSED", durum(h));
     }
-
+    @Tag("hata")
     @Test
     void hesap_dondurulmusBakiyeliHesapKapatilamaz() {
         // ST-08 | R-7.2
@@ -342,7 +342,7 @@ class AccountServiceBlackBoxTest {
         assertEquals(1000.0, bakiye(a), 0.001);
         assertEquals(0.0, bakiye(b), 0.001);
     }
-
+    @Tag("hata")
     @Test
     void transfer_hedefDondurulmus_reddedilmeli() {
         // KT-03 | R-4.3
@@ -353,7 +353,7 @@ class AccountServiceBlackBoxTest {
                 () -> accountService.transfer(a.getAccountNumber(), b.getAccountNumber(), 100.0));
         assertEquals(1000.0, bakiye(a), 0.001);
     }
-
+    @Tag("hata")
     @Test
     void transfer_ayniHesap_reddedilmeli() {
         // KT-04 | R-4.4
@@ -383,7 +383,7 @@ class AccountServiceBlackBoxTest {
         assertEquals(0.0, bakiye(a), 0.001);
         assertEquals(100.0, bakiye(b), 0.001);
     }
-
+    @Tag("hata")
     @Test
     void transfer_kaynakKapali_reddedilmeli() {
         // KT-07 | R-4.3
