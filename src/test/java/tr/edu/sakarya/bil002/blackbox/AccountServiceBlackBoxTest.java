@@ -623,7 +623,104 @@ class AccountServiceBlackBoxTest {
                 () -> accountService.getTransactionHistory("9999999999"));
     }
 
+    // ===================== EK TESTLER: OLMAYAN HESAP VE EKLER =====================
 
+    @Test
+    void deposit_olmayanHesap_reddedilmeli() {
+        // EP-42 | R-2.1
+        assertThrows(Exception.class,
+                () -> accountService.deposit("9999999999", 100.0));
+    }
+
+    @Test
+    void deposit_nullTutar_reddedilmeli() {
+        // EP-43 | R-2.2
+        Account h = yeniHesap("STANDARD", 100.0);
+        assertThrows(Exception.class, () -> accountService.deposit(h.getAccountNumber(), null));
+        assertEquals(100.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void deposit_premiumLimitiAsmayanStandartLimiti_20000() {
+        // KT-16 | R-2.4 (PREMIUM, STANDARD limitinin üstünde kabul edilmeli)
+        Account h = yeniHesap("PREMIUM", 0.0);
+        accountService.deposit(h.getAccountNumber(), 20000.0);
+        assertEquals(20000.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void withdraw_olmayanHesap_reddedilmeli() {
+        // EP-44 | R-3.1
+        assertThrows(Exception.class,
+                () -> accountService.withdraw("9999999999", 100.0));
+    }
+
+    @Test
+    void withdraw_nullTutar_reddedilmeli() {
+        // EP-45 | R-3.2
+        Account h = yeniHesap("STANDARD", 100.0);
+        assertThrows(Exception.class, () -> accountService.withdraw(h.getAccountNumber(), null));
+        assertEquals(100.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void transfer_olmayanKaynak_reddedilmeli() {
+        // KT-17 | R-4.2
+        Account b = yeniHesap("STANDARD", 0.0);
+        assertThrows(Exception.class,
+                () -> accountService.transfer("9999999999", b.getAccountNumber(), 100.0));
+        assertEquals(0.0, bakiye(b), 0.001);
+    }
+
+    @Test
+    void transfer_negatifTutar_reddedilmeli() {
+        // KT-18 | R-4.1
+        Account a = yeniHesap("STANDARD", 1000.0);
+        Account b = yeniHesap("STANDARD", 0.0);
+        assertThrows(Exception.class,
+                () -> accountService.transfer(a.getAccountNumber(), b.getAccountNumber(), -5.0));
+        assertEquals(1000.0, bakiye(a), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void transfer_hedefKapali_reddedilmeli() {
+        // KT-19 | R-4.3 | Rapor: H-06 (hedef durumu hiç kontrol edilmiyor)
+        Account a = yeniHesap("STANDARD", 1000.0);
+        Account b = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(b.getAccountNumber());
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.transfer(a.getAccountNumber(), b.getAccountNumber(), 100.0));
+        assertEquals(1000.0, bakiye(a), 0.001);
+    }
+
+    @Test
+    void freeze_olmayanHesap_reddedilmeli() {
+        // ST-12 | R-5.1
+        assertThrows(Exception.class, () -> accountService.freezeAccount("9999999999"));
+    }
+
+    @Test
+    void close_olmayanHesap_reddedilmeli() {
+        // ST-13 | R-7.1
+        assertThrows(Exception.class, () -> accountService.closeAccount("9999999999"));
+    }
+
+    @Test
+    void interest_olmayanHesap_reddedilmeli() {
+        // EP-46 | R-8.1
+        assertThrows(Exception.class, () -> accountService.calculateInterest("9999999999"));
+    }
+
+    @Tag("hata")
+    @Test
+    void withdraw_kapaliHesap_durumHatasiVermeli() {
+        // EP-13b | R-3.3 | Rapor: H-08 (EP-13 yetersiz bakiye yüzünden yanlış sebeple geçiyordu)
+        Account h = yeniHesap("STANDARD", 100.0);
+        accountService.closeAccount(h.getAccountNumber()); // H-04 nedeniyle bakiyeli hesap kapanabiliyor
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.withdraw(h.getAccountNumber(), 50.0));
+    }
 
     // ===================== EK TESTLER: HESAP AÇMA =====================
 
