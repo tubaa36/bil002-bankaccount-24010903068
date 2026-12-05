@@ -439,4 +439,61 @@ class AccountServiceBlackBoxTest {
         accountService.withdraw(h.getAccountNumber(), 200.0);
         assertEquals(800.0, bakiye(h), 0.001);
     }
+    // ===================== EK TESTLER: LİMİT KARAR TABLOSU =====================
+    @Tag("hata")
+    @Test
+    void withdraw_premiumGunlukLimit_tam20000() {
+        // KT-08 | R-3.5 | PREMIUM, 20.000 kabul
+        Account h = yeniHesap("PREMIUM", 30000.0);
+        accountService.withdraw(h.getAccountNumber(), 20000.0);
+        assertEquals(10000.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void withdraw_premiumGunlukLimitAsimi_20000_01() {
+        // KT-09 | R-3.5 | PREMIUM, 20.000,01 reddedilir
+        Account h = yeniHesap("PREMIUM", 30000.0);
+        assertThrows(LimitExceededException.class,
+                () -> accountService.withdraw(h.getAccountNumber(), 20000.01));
+        assertEquals(30000.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void withdraw_premiumStandartLimitiAsabilir_6000() {
+        // KT-10 | R-3.5 | PREMIUM 6.000 çekebilmeli (STANDARD limiti 5.000)
+        Account h = yeniHesap("PREMIUM", 10000.0);
+        accountService.withdraw(h.getAccountNumber(), 6000.0);
+        assertEquals(4000.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void transfer_gunlukCekimLimitineDahilDegil() {
+        // KT-11 | R-4.8 | 6.000 transfer sonrası 5.000 çekim hâlâ yapılabilmeli
+        Account a = yeniHesap("STANDARD", 20000.0);
+        Account b = yeniHesap("STANDARD", 0.0);
+        accountService.transfer(a.getAccountNumber(), b.getAccountNumber(), 6000.0);
+        accountService.withdraw(a.getAccountNumber(), 5000.0);
+        assertEquals(9000.0, bakiye(a), 0.001);
+        assertEquals(6000.0, bakiye(b), 0.001);
+    }
+
+    @Test
+    void transfer_sifirTutar_reddedilmeli() {
+        // KT-12 | R-4.1
+        Account a = yeniHesap("STANDARD", 1000.0);
+        Account b = yeniHesap("STANDARD", 0.0);
+        assertThrows(Exception.class,
+                () -> accountService.transfer(a.getAccountNumber(), b.getAccountNumber(), 0.0));
+        assertEquals(1000.0, bakiye(a), 0.001);
+        assertEquals(0.0, bakiye(b), 0.001);
+    }
+
+    @Test
+    void transfer_mevcutOlmayanHedef_reddedilmeli() {
+        // KT-13 | R-4.2
+        Account a = yeniHesap("STANDARD", 1000.0);
+        assertThrows(Exception.class,
+                () -> accountService.transfer(a.getAccountNumber(), "9999999999", 100.0));
+        assertEquals(1000.0, bakiye(a), 0.001);
+    }
 }
