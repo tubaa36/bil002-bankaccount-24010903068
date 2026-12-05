@@ -501,7 +501,7 @@ class AccountServiceBlackBoxTest {
     }
 
 
-    
+
 
     // ===================== EK TESTLER: HESAP AÇMA =====================
 
@@ -611,5 +611,68 @@ class AccountServiceBlackBoxTest {
         // EP-25 | R-1.7
         Account h = yeniHesap("STANDARD", 500.0);
         assertEquals(0, accountService.getTransactionHistory(h.getAccountNumber()).size());
+    }
+    // ===================== EK TESTLER: FAİZ (R-8.x) =====================
+
+    @Tag("hata")
+    @Test
+    void interest_standart1000_2_50Faiz() {
+        // EP-31 | R-8.2, R-8.3 | Rapor: H-10 | 1000 * 0,03 / 12 = 2,50
+        Account h = yeniHesap("STANDARD", 1000.0);
+        accountService.calculateInterest(h.getAccountNumber());
+        assertEquals(1002.50, bakiye(h), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void interest_premium1000_4_17Faiz() {
+        // EP-32 | R-8.2, R-8.3 | Rapor: H-10 | 1000 * 0,05 / 12 = 4,17
+        Account h = yeniHesap("PREMIUM", 1000.0);
+        accountService.calculateInterest(h.getAccountNumber());
+        assertEquals(1004.17, bakiye(h), 0.001);
+    }
+
+    @Test
+    void interest_standart12000_30Faiz() {
+        // EP-33 | R-8.2 | 12000 * 0,03 / 12 = 30,00
+        Account h = yeniHesap("STANDARD", 12000.0);
+        accountService.calculateInterest(h.getAccountNumber());
+        assertEquals(12030.00, bakiye(h), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void interest_premium2500_50_10_42Faiz() {
+        // EP-34 | R-8.2, R-8.3 | Rapor: H-10 | 2500,50 * 0,05 / 12 = 10,42
+        Account h = yeniHesap("PREMIUM", 2500.50);
+        accountService.calculateInterest(h.getAccountNumber());
+        assertEquals(2510.92, bakiye(h), 0.001);
+    }
+
+    @Test
+    void interest_sifirBakiye_faizSifir() {
+        // EP-35 | R-8.2
+        Account h = yeniHesap("STANDARD", 0.0);
+        accountService.calculateInterest(h.getAccountNumber());
+        assertEquals(0.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void interest_dondurulmusHesap_reddedilmeli() {
+        // EP-36 | R-8.1
+        Account h = yeniHesap("STANDARD", 1000.0);
+        accountService.freezeAccount(h.getAccountNumber());
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.calculateInterest(h.getAccountNumber()));
+        assertEquals(1000.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void interest_kapaliHesap_reddedilmeli() {
+        // EP-37 | R-8.1
+        Account h = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(h.getAccountNumber());
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.calculateInterest(h.getAccountNumber()));
     }
 }
