@@ -392,4 +392,51 @@ class AccountServiceBlackBoxTest {
         assertThrows(InvalidAccountStateException.class,
                 () -> accountService.transfer(a.getAccountNumber(), b.getAccountNumber(), 10.0));
     }
+
+
+
+
+    // ===================== EK TESTLER: ÇEKİM KURALLARI =====================
+
+    @Test
+    void withdraw_sifirMiktar_reddedilmeli() {
+        // EP-10 | R-3.2
+        Account h = yeniHesap("STANDARD", 100.0);
+        assertThrows(Exception.class, () -> accountService.withdraw(h.getAccountNumber(), 0.0));
+        assertEquals(100.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void withdraw_negatifMiktar_reddedilmeli() {
+        // EP-11 | R-3.2
+        Account h = yeniHesap("STANDARD", 100.0);
+        assertThrows(Exception.class, () -> accountService.withdraw(h.getAccountNumber(), -10.0));
+        assertEquals(100.0, bakiye(h), 0.001);
+    }
+    @Tag("hata")
+    @Test
+    void withdraw_dondurulmusHesap_reddedilmeli() {
+        // EP-12 | R-3.3
+        Account h = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(h.getAccountNumber());
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.withdraw(h.getAccountNumber(), 50.0));
+        assertEquals(100.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void withdraw_kapaliHesap_reddedilmeli() {
+        // EP-13 | R-3.3
+        Account h = yeniHesap("STANDARD", 0.0);
+        accountService.closeAccount(h.getAccountNumber());
+        assertThrows(Exception.class, () -> accountService.withdraw(h.getAccountNumber(), 10.0));
+    }
+
+    @Test
+    void withdraw_gecerliMiktar_bakiyeDuser() {
+        // EP-14 | R-3.6
+        Account h = yeniHesap("STANDARD", 1000.0);
+        accountService.withdraw(h.getAccountNumber(), 200.0);
+        assertEquals(800.0, bakiye(h), 0.001);
+    }
 }
