@@ -502,6 +502,128 @@ class AccountServiceBlackBoxTest {
 
 
 
+    // ===================== EK TESTLER: İŞLEM KAYITLARI =====================
+
+    @Test
+    void deposit_basarili_successKaydiOlusur() {
+        // EP-26 | R-2.6, Bölüm 6
+        Account h = yeniHesap("STANDARD", 100.0);
+        accountService.deposit(h.getAccountNumber(), 50.0);
+        var kayitlar = accountService.getTransactionHistory(h.getAccountNumber());
+        assertEquals(1, kayitlar.size());
+        assertEquals("DEPOSIT", String.valueOf(kayitlar.get(0).getType()));
+        assertEquals("SUCCESS", String.valueOf(kayitlar.get(0).getStatus()));
+        assertEquals(50.0, kayitlar.get(0).getAmount(), 0.001);
+        assertEquals(150.0, kayitlar.get(0).getBalanceAfter(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void deposit_reddedilen_failedKaydiOlusur() {
+        // EP-27 | R-2.7 | Rapor: H-11
+        Account h = yeniHesap("STANDARD", 100.0);
+        accountService.freezeAccount(h.getAccountNumber());
+        assertThrows(Exception.class, () -> accountService.deposit(h.getAccountNumber(), 50.0));
+        var kayitlar = accountService.getTransactionHistory(h.getAccountNumber());
+        assertEquals(1, kayitlar.size());
+        assertEquals("FAILED", String.valueOf(kayitlar.get(0).getStatus()));
+        assertEquals(100.0, kayitlar.get(0).getBalanceAfter(), 0.001);
+    }
+
+    @Test
+    void withdraw_basarili_successKaydiOlusur() {
+        // EP-38 | R-3.7
+        Account h = yeniHesap("STANDARD", 1000.0);
+        accountService.withdraw(h.getAccountNumber(), 200.0);
+        var kayitlar = accountService.getTransactionHistory(h.getAccountNumber());
+        assertEquals(1, kayitlar.size());
+        assertEquals("WITHDRAWAL", String.valueOf(kayitlar.get(0).getType()));
+        assertEquals("SUCCESS", String.valueOf(kayitlar.get(0).getStatus()));
+        assertEquals(800.0, kayitlar.get(0).getBalanceAfter(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void withdraw_reddedilen_failedKaydiOlusur() {
+        // EP-28 | R-3.8 | Rapor: H-11
+        Account h = yeniHesap("STANDARD", 100.0);
+        assertThrows(Exception.class, () -> accountService.withdraw(h.getAccountNumber(), 500.0));
+        var kayitlar = accountService.getTransactionHistory(h.getAccountNumber());
+        assertEquals(1, kayitlar.size());
+        assertEquals("WITHDRAWAL", String.valueOf(kayitlar.get(0).getType()));
+        assertEquals("FAILED", String.valueOf(kayitlar.get(0).getStatus()));
+    }
+
+    @Test
+    void withdraw_failedDeneme_gunlukLimitiHarcamaz() {
+        // KT-14 | Bölüm 3: başarısız denemeler limite dahil değil
+        Account h = yeniHesap("STANDARD", 10000.0);
+        assertThrows(Exception.class, () -> accountService.withdraw(h.getAccountNumber(), 6000.0));
+        accountService.withdraw(h.getAccountNumber(), 5000.0);
+        assertEquals(5000.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void transfer_basarili_ikiKayitOlusur() {
+        // KT-15 | R-4.7
+        Account a = yeniHesap("STANDARD", 1000.0);
+        Account b = yeniHesap("STANDARD", 0.0);
+        accountService.transfer(a.getAccountNumber(), b.getAccountNumber(), 300.0);
+        var kaynak = accountService.getTransactionHistory(a.getAccountNumber());
+        var hedef = accountService.getTransactionHistory(b.getAccountNumber());
+        assertEquals(1, kaynak.size());
+        assertEquals(1, hedef.size());
+        assertEquals("TRANSFER", String.valueOf(kaynak.get(0).getType()));
+        assertEquals(700.0, kaynak.get(0).getBalanceAfter(), 0.001);
+        assertEquals(300.0, hedef.get(0).getBalanceAfter(), 0.001);
+    }
+
+    @Test
+    void interest_basarili_interestKaydiOlusur() {
+        // EP-39 | R-8.5 (12.000 TL: faiz 30,00, hata etkisi yok)
+        Account h = yeniHesap("STANDARD", 12000.0);
+        accountService.calculateInterest(h.getAccountNumber());
+        var kayitlar = accountService.getTransactionHistory(h.getAccountNumber());
+        assertEquals(1, kayitlar.size());
+        assertEquals("INTEREST", String.valueOf(kayitlar.get(0).getType()));
+        assertEquals(30.0, kayitlar.get(0).getAmount(), 0.001);
+    }
+
+    @Test
+    void islemGecmisi_enYeniIlkSirada() {
+        // EP-29 | R-9.3
+        Account h = yeniHesap("STANDARD", 0.0);
+        accountService.deposit(h.getAccountNumber(), 100.0);
+        accountService.deposit(h.getAccountNumber(), 200.0);
+        var kayitlar = accountService.getTransactionHistory(h.getAccountNumber());
+        assertEquals(200.0, kayitlar.get(0).getAmount(), 0.001);
+        assertEquals(100.0, kayitlar.get(1).getAmount(), 0.001);
+    }
+
+    @Test
+    void islemGecmisi_yeniHesap_bosListe() {
+        // EP-40 | R-9.4
+        Account h = yeniHesap("STANDARD", 100.0);
+        assertEquals(0, accountService.getTransactionHistory(h.getAccountNumber()).size());
+    }
+
+    @Test
+    void islemGecmisi_dondurulmusHesapta_sorgulanabilir() {
+        // EP-41 | R-9.4 (durum sorgulamayı engellemez)
+        Account h = yeniHesap("STANDARD", 100.0);
+        accountService.deposit(h.getAccountNumber(), 10.0);
+        accountService.freezeAccount(h.getAccountNumber());
+        assertEquals(1, accountService.getTransactionHistory(h.getAccountNumber()).size());
+    }
+
+    @Test
+    void islemGecmisi_olmayanHesap_reddedilmeli() {
+        // EP-30 | R-9.1
+        assertThrows(Exception.class,
+                () -> accountService.getTransactionHistory("9999999999"));
+    }
+
+
 
     // ===================== EK TESTLER: HESAP AÇMA =====================
 
