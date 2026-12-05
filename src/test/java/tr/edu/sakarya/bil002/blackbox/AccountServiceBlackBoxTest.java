@@ -439,6 +439,9 @@ class AccountServiceBlackBoxTest {
         accountService.withdraw(h.getAccountNumber(), 200.0);
         assertEquals(800.0, bakiye(h), 0.001);
     }
+
+
+
     // ===================== EK TESTLER: LİMİT KARAR TABLOSU =====================
     @Tag("hata")
     @Test
@@ -495,5 +498,118 @@ class AccountServiceBlackBoxTest {
         assertThrows(Exception.class,
                 () -> accountService.transfer(a.getAccountNumber(), "9999999999", 100.0));
         assertEquals(1000.0, bakiye(a), 0.001);
+    }
+
+
+    
+
+    // ===================== EK TESTLER: HESAP AÇMA =====================
+
+    @Test
+    void createAccount_nullIsim_reddedilmeli() {
+        // EP-15 | R-1.1
+        assertThrows(Exception.class,
+                () -> accountService.createAccount(null, "STANDARD", 100.0));
+    }
+
+    @Test
+    void createAccount_kucukHarfTur_reddedilmeli() {
+        // EP-16 | R-1.2 (birebir eşleşme, büyük harf)
+        assertThrows(Exception.class,
+                () -> accountService.createAccount("Ali", "standard", 100.0));
+    }
+
+    @Test
+    void createAccount_sifirBaslangicBakiyesi_kabulEdilir() {
+        // BVA-13 | R-1.4 (0 kabul edilir)
+        Account h = yeniHesap("STANDARD", 0.0);
+        assertEquals(0.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void createAccount_yeniHesapAktif() {
+        // EP-17 | R-1.6
+        Account h = yeniHesap("STANDARD", 100.0);
+        assertEquals("ACTIVE", durum(h));
+    }
+
+    @Test
+    void createAccount_hesapNumarasiFormatiVeBenzersizligi() {
+        // EP-18 | R-1.5 (10 hane, ilk hane 0 değil, benzersiz)
+        java.util.Set<String> numaralar = new java.util.HashSet<>();
+        for (int i = 0; i < 50; i++) {
+            String no = yeniHesap("STANDARD", 0.0).getAccountNumber();
+            assertEquals(true, no.matches("[1-9][0-9]{9}"), "Hatalı numara: " + no);
+            numaralar.add(no);
+        }
+        assertEquals(50, numaralar.size());
+    }
+
+    @Test
+    void createAccount_bosStringIsim_reddedilmeli() {
+        // EP-19 | R-1.1
+        assertThrows(Exception.class,
+                () -> accountService.createAccount("", "STANDARD", 100.0));
+    }
+
+    @Test
+    void createAccount_nullHesapTuru_reddedilmeli() {
+        // EP-20 | R-1.2
+        assertThrows(Exception.class,
+                () -> accountService.createAccount("Ali", null, 100.0));
+    }
+
+    @Test
+    void createAccount_karisikHarfliTur_reddedilmeli() {
+        // EP-21 | R-1.2 (büyük harf, birebir eşleşme)
+        assertThrows(Exception.class,
+                () -> accountService.createAccount("Ali", "Standard", 100.0));
+    }
+
+    @Test
+    void createAccount_boslukluTur_reddedilmeli() {
+        // EP-22 | R-1.2
+        assertThrows(Exception.class,
+                () -> accountService.createAccount("Ali", " PREMIUM", 100.0));
+    }
+
+    @Test
+    void createAccount_nullBaslangicBakiyesi_sifirOlmali() {
+        // EP-23 | R-1.3
+        Account h = accountService.createAccount("Ali", "STANDARD", (Double) null);
+        assertEquals(0.0, bakiye(h), 0.001);
+    }
+
+    @Test
+    void createAccount_hesapNumarasiFormati_300Hesap() {
+        // BVA-14 | R-1.5 (10 hane, ilk hane 0 değil; nadir hataları yakalamak için çok hesap)
+        for (int i = 0; i < 300; i++) {
+            String no = yeniHesap("STANDARD", 0.0).getAccountNumber();
+            assertEquals(true, no.matches("[1-9][0-9]{9}"), "Hatalı numara: " + no);
+        }
+    }
+
+    @Test
+    void createAccount_eszamanliAcilis_benzersizNumara() throws Exception {
+        // EP-24 | R-1.5 (eşzamanlı isteklerde de benzersiz)
+        int adet = 50;
+        java.util.concurrent.ExecutorService havuz = java.util.concurrent.Executors.newFixedThreadPool(10);
+        java.util.List<java.util.concurrent.Future<String>> sonuclar = new java.util.ArrayList<>();
+        for (int i = 0; i < adet; i++) {
+            sonuclar.add(havuz.submit(() -> yeniHesap("STANDARD", 0.0).getAccountNumber()));
+        }
+        java.util.Set<String> numaralar = new java.util.HashSet<>();
+        for (java.util.concurrent.Future<String> f : sonuclar) {
+            numaralar.add(f.get());
+        }
+        havuz.shutdown();
+        assertEquals(adet, numaralar.size());
+    }
+
+    @Test
+    void createAccount_acilistaIslemKaydiOlusmamali() {
+        // EP-25 | R-1.7
+        Account h = yeniHesap("STANDARD", 500.0);
+        assertEquals(0, accountService.getTransactionHistory(h.getAccountNumber()).size());
     }
 }
