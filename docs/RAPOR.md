@@ -1,14 +1,23 @@
+<div align="center">
+
+**Sakarya Uygulamalı Bilimler Üniversitesi**
+
+BIL 002 — Yazılım Doğrulama ve Sınama
+
 # BIL 002 Dönem Projesi Test Raporu
 
-**Öğrenci Adı:** Pamuk Tuba Çelik
+Kısım 1: BankAccount API Testleri · Kısım 2: Selenium + Cucumber
 
-**Öğrenci No:** 24010903068
+</div>
 
-**Tarih:** Aralık 2026
-
-**Kısım 1 Repo URL (BankAccount):** https://github.com/tubaa36/bil002-bankaccount-24010903068
-
-**Kısım 2 Repo URL (Selenium + Cucumber):** https://github.com/tubaa36/bil002-selenium-24010903068
+| | |
+| --- | --- |
+| **Ad Soyad** | Pamuk Tuba Çelik |
+| **Öğrenci Numarası** | 24010903068 |
+| **Ders Sorumlusu** | Dr. Öğr. Üyesi Muhammed Yusuf Küçükkara |
+| **Kısım 1 GitHub Repo** | https://github.com/tubaa36/bil002-bankaccount-24010903068 |
+| **Kısım 2 GitHub Repo** | https://github.com/tubaa36/bil002-selenium-24010903068 |
+| **Tarih** | Aralık 2026 |
 
 ---
 
