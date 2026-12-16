@@ -591,7 +591,7 @@ Bu üç davranış yerelde kara kutu ve entegrasyon testleriyle zaten bulunmuşt
 
 ## 7. Performans Testi Sonuçları
 
-**Araç ve çalıştırma:** Apache JMeter 5.6.3, komut satırından (non-GUI) çalıştırıldı. Yük, canlı servise yönlendirildi (`https` / `lab.mykucukkara.com` / 443). Test planı `performans/bankaccount-yuk-testi.jmx`, sonuçlar `performans/sonuclar/` altındadır (`sonuc.csv` ve `html/index.html`).
+**Araç ve çalıştırma:** Apache JMeter 5.6.3, komut satırından (non-GUI) çalıştırıldı. Yük, canlı servise yönlendirildi (`https` / `lab.mykucukkara.com` / 443). Test planı `performans/bankaccount-yuk-testi.jmx`, sonuçlar `performans/sonuclar/` altındadır (`sonuc.csv` ve `html/index.html`). `sonuc.csv` içindeki canlı servis adresinde yer alan kişiye özel anahtar (token) paylaşılmaması gereken bilgi olduğu için `<token>` ile değiştirilmiştir.
 
 ```
 jmeter -n -t performans/bankaccount-yuk-testi.jmx -Jtoken=<token> -l performans/sonuclar/sonuc.csv -e -o performans/sonuclar/html
@@ -846,6 +846,26 @@ Aşağıdakiler yalnızca öneridir, ödev gereği kodda değişiklik yapılmad�
 - Para çekme ve yatırmada durum kontrolü, kapatmada bakiye kontrolü, dondurmada mevcut durum kontrolü (H-04, H-07, H-08).
 - Olmayan hesapta `AccountNotFoundException` fırlatıp 404 döndürmek, reddedilen işlemler için `FAILED` kaydı oluşturmak (H-12, H-11).
 - Bakiye güncellemelerinde kilit (pessimistic lock) ya da sürüm alanı (optimistic lock) kullanıp transferi tek işlemde, tutarlı biçimde yapmak (H-13, H-14).
+
+### 10.5 Hangi hata yalnızca hangi teknikle bulundu?
+
+| Hata | Yalnızca bu teknikle bulundu | Neden diğer teknikler göremedi |
+|---|---|---|
+| H-12 | Entegrasyon testi (MockMvc, canlıda Postman) | Servis katmanı `Optional` döndürür. `ok(null)` yalnızca denetleyicide, HTTP katmanında görülür. |
+| H-13, H-14 | Eşzamanlı yük testi (JMeter) | Birim, kara kutu, BDD ve entegrasyon testleri istekleri tek tek ve sırayla gönderir. Kayıp güncelleme ve HTTP 500 yalnızca aynı anda gelen isteklerde oluşur. |
+| H-08 (kapalı hesap) | Kara kutu, durum kontrolünü ayrıca sınayan EP-13b | EP-13 aynı sonucu yetersiz bakiye nedeniyle verdiği için yanlış nedenle geçiyordu. |
+| H-10 (faiz) | Kuruşlu bakiyeyle yapılan testler (EP-31, EP-32, EP-34, WB-41, WB-42) | 12.000 TL gibi bölme sonucu tam çıkan örnek (EP-33) doğru geçtiği için hata görünmüyordu. |
+
+Diğer 10 hata (H-01 … H-07, H-09, H-11 ve H-08'in EP-12 kısmı) birden fazla teknikle yakalandı (bkz. 9.1).
+
+### 10.6 Projeye yeniden başlasaydım neyi farklı yapardım?
+
+1. **Eşzamanlılık ve yük testini en başta planlardım.** En ciddi iki hata (H-13, H-14) en son, yük testi aşamasında bulundu. Canlı servise karşı kısa bir eşzamanlı test ilk günlerde yapılsaydı bu hatalara daha çok zaman ayırabilirdim.
+2. **Her testin doğru nedenle kırmızı ya da yeşil olduğunu baştan kontrol ederdim.** EP-13 yanlış nedenle geçti ve H-08'in bir kısmını gizledi. Beklenen hata türünü (istisna sınıfı ve kural kodu) her teste en başta açıkça yazardım.
+3. **Ondalık ve kuruşlu değerlerle de test ederdim.** Yalnızca "yuvarlak" tutarlarla (12.000 TL) yazılan testler faiz hatasını (H-10) göstermedi.
+4. **Statik analizi sunucuya bağlı SonarQube ile yapardım.** IDE eklentisi yalnızca 6 bakım bulgusu verdi. Sunucu tarafı kurallar ve güvenlik taraması daha fazlasını gösterebilirdi.
+5. **TDD ile eklediğim özelliği tam kapsardım.** `getSummary` içindeki iki açık dalı (TRANSFER ve INTEREST kayıtlı hesap özeti, FAILED kayıt) test edip dal kapsamını %100'de tutardım.
+6. **H-13 ve H-14'ün nedenini ayrı bir testle doğrulardım.** Nedenleri kaynak kod incelemesinden çıkarıldı, bir testle kanıtlanmadı (bkz. 10.3).
 
 ---
 
